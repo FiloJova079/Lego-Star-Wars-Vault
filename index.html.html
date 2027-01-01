@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>LEGO Vault &amp; EOL Radar (v8)</title>
+
+    <!-- iOS PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LEGO Vault">
+    <meta name="theme-color" content="#0b0f17">
+
+    <style>
+        /* =========================================================
+           DESIGN TOKENS & RESET (Zero External Dependencies)
+           ========================================================= */
+        :root {
+            --bg-main: #0b0f17;
+            --bg-card: #111827;
+            --bg-elevated: #1f2937;
+            --bg-input: #0d1320;
+            --border: #1f2937;
+            --border-strong: #374151;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --gold: #f59e0b;
+            --gold-dim: rgba(245, 158, 11, 0.14);
+            --gold-border: rgba(245, 158, 11, 0.35);
+            --green: #10b981;
+            --green-dim: rgba(16, 185, 129, 0.14);
+            --green-border: rgba(16, 185, 129, 0.35);
+            --cyan: #06b6d4;
+            --cyan-dim: rgba(6, 182, 212, 0.14);
+            --cyan-border: rgba(6, 182, 212, 0.35);
+            --red: #ef4444;
+            --red-dim: rgba(239, 68, 68, 0.15);
+            --red-border: rgba(239, 68, 68, 0.38);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.5;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-image:
+                radial-gradient(circle at 0% 0%, rgba(245, 158, 11, 0.08), transparent 42%),
+                radial-gradient(circle at 100% 0%, rgba(16, 185, 129, 0.06), transparent 42%);
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+
+        button, input, select, textarea, a, label {
+            font-family: inherit;
+            touch-action: manipulation;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        /* =========================================================
+           HEADER & NAVIGATION
+           ========================================================= */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(11, 15, 23, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 0 10px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #f59e0b, #10b981);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #0b0f17;
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.25);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 3px 9px;
+            border-radius: 999px;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        .badge-gold { background: var(--gold-dim); color: var(--gold); border-color: var(--gold-border); }
+        .badge-green { background: var(--green-dim); color: var(--green); border-color: var(--green-border); }
+        .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border-color: var(--cyan-border); }
+        .badge-red { background: var(--red-dim); color: #fca5a5; border-color: var(--red-border); }
+
+        .brand-sub {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Toggle Switch */
+        .toggle-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 0 12px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-wrap input {
+            position: relative;
+            width: 38px;
+            height: 20px;
+            appearance: none;
+            -webkit-appearance: none;
+            background: #374151;
+            border-radius: 999px;
+            outline: none;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .toggle-wrap input:checked { background: var(--green); }
+
+        .toggle-wrap input::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            transition: transform 0.2s;
+        }
+
+        .toggle-wrap input:checked::after { transform: translateX(18px); }
+
+        /* Buttons (>= 44px touch target for iOS) */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 44px;
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border-strong);
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            transition: background 0.15s, border-color 0.15s, transform 0.1s;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn:hover:not(:disabled) { background: #283548; border-color: #4b5563; }
+        .btn:active:not(:disabled) { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-gold { background: var(--gold); color: #0b0f17; border-color: var(--gold); }
+        .btn-gold:hover:not(:disabled) { background: #fbbf24; border-color: #fbbf24; }
+
+        .btn-green { background: var(--green-dim); color: var(--green); border-color: var(--green-border); }
+        .btn-green:hover:not(:disabled) { background: rgba(16, 185, 129, 0.24); }
+
+        .btn-cyan { background: var(--cyan-dim); color: var(--cyan); border-color: var(--cyan-border); }
+        .btn-cyan:hover:not(:disabled) { background: rgba(6, 182, 212, 0.24); }
+
+        .btn-danger { background: var(--red-dim); color: #fca5a5; border-color: var(--red-border); }
+        .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 600;
+            min-height: 44px;
+            padding: 10px 14px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color 0.15s, border-color 0.15s;
+        }
+
+        .tab-btn:hover { color: var(--text-primary); }
+        .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+        /* =========================================================
+           STATUS STRIP & BANNERS
+           ========================================================= */
+        .status-strip {
+            margin-top: 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--green);
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.8rem;
+        }
+
+        .status-strip.warning {
+            border-left-color: var(--gold);
+        }
+
+        .status-metrics {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-secondary);
+        }
+
+        .status-metrics strong { color: var(--text-primary); }
+
+        /* =========================================================
+           MAIN & CARDS
+           ========================================================= */
+        main { padding-top: 16px; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .card-title { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+        .card-subtitle { font-size: 0.78rem; color: var(--text-secondary); }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 3px;
+            background: var(--border-strong);
+        }
+        .kpi-card.gold::after { background: var(--gold); }
+        .kpi-card.green::after { background: var(--green); }
+        .kpi-card.cyan::after { background: var(--cyan); }
+
+        .kpi-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+        .kpi-value { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin-top: 6px; }
+        .kpi-value.gold { color: var(--gold); }
+        .kpi-value.green { color: var(--green); }
+        .kpi-value.red { color: var(--red); }
+        .kpi-meta { font-size: 0.76rem; color: var(--text-secondary); margin-top: 4px; }
+
+        /* Charts Row */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1.55fr 1fr;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .bar-row { margin-bottom: 15px; }
+        .bar-row:last-child { margin-bottom: 0; }
+        .bar-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 0.84rem; }
+        .bar-set-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.76rem; color: var(--gold); margin-right: 6px; font-weight: 700; }
+        .bar-set-nums { font-size: 0.78rem; color: var(--text-secondary); white-space: nowrap; }
+        .bar-track-group { display: flex; flex-direction: column; gap: 5px; }
+        .bar-track { width: 100%; height: 10px; background: var(--bg-input); border: 1px solid #1e293b; border-radius: 999px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+        .bar-fill.buy { background: #3b82f6; }
+        .bar-fill.est { background: linear-gradient(90deg, var(--gold), var(--green)); }
+
+        .chart-legend { display: flex; gap: 14px; font-size: 0.75rem; color: var(--text-secondary); }
+        .legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+
+        .allocation-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+        .allocation-list { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+        .alloc-item-top { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 4px; }
+        .alloc-bar-bg { width: 100%; height: 7px; background: var(--bg-input); border-radius: 999px; overflow: hidden; }
+        .alloc-bar-fill { height: 100%; border-radius: 999px; }
+
+        /* Toolbar & Filters */
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+        .search-input {
+            width: 100%; max-width: 320px; min-height: 44px; padding: 8px 14px;
+            border-radius: var(--radius-sm); background: var(--bg-input);
+            border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 0.88rem; outline: none;
+        }
+        .search-input:focus { border-color: var(--gold); }
+        .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+        .pill {
+            min-height: 44px; padding: 6px 16px; border-radius: 999px;
+            background: var(--bg-card); border: 1px solid var(--border-strong);
+            color: var(--text-secondary); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+        }
+        .pill.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+
+        /* Grids & Cards */
+        .items-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+        .scouting-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+        .item-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); padding: 18px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+        }
+        .item-card:hover { border-color: var(--border-strong); }
+
+        .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .badge-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.78rem; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+            background: var(--bg-input); border: 1px solid var(--border-strong); color: var(--text-primary);
+        }
+
+        .item-name { font-size: 1.02rem; font-weight: 700; margin-top: 8px; }
+        .item-meta { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; }
+
+        .metrics-box {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+            background: var(--bg-input); border: 1px solid #1e293b; border-radius: var(--radius-md); padding: 12px;
+        }
+        .metrics-box.three { grid-template-columns: repeat(3, 1fr); }
+
+        .field-label { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); margin-bottom: 4px; }
+        .inline-num {
+            width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 6px;
+            background: var(--bg-card); border: 1px solid var(--border-strong);
+            color: var(--text-primary); font-size: 0.92rem; font-weight: 700; outline: none;
+        }
+        .inline-num:focus { border-color: var(--gold); }
+
+        .item-footer {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+            padding-top: 10px; border-top: 1px solid var(--border);
+        }
+        .item-notes { font-size: 0.78rem; color: var(--text-secondary); }
+
+        /* Links & Audit Tables */
+        .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.84rem; }
+        th { padding: 12px 14px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+        td { padding: 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .link-group { display: flex; flex-wrap: wrap; gap: 6px; }
+        .ext-link {
+            display: inline-flex; align-items: center; min-height: 36px; padding: 4px 10px; border-radius: 6px;
+            font-size: 0.74rem; font-weight: 600; text-decoration: none;
+            background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong);
+        }
+        .ext-link:hover { border-color: var(--gold); color: var(--gold); }
+        .ext-link.ch { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.3); color: #6ee7b7; }
+
+        /* Modals & Toast */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 60;
+            background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px);
+            display: none; align-items: center; justify-content: center; padding: 16px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            width: 100%; max-width: 500px; background: var(--bg-card); border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg); padding: 22px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            max-height: 90vh; overflow-y: auto;
+        }
+        .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; }
+        .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .form-group { margin-bottom: 12px; }
+        .form-control {
+            width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-sm);
+            background: var(--bg-input); border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 0.9rem; outline: none;
+        }
+        .form-control:focus { border-color: var(--gold); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+        .toast {
+            position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+            z-index: 80; background: #1f2937; border: 1px solid var(--gold-border); color: var(--text-primary);
+            padding: 10px 18px; border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+            box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+            max-width: 92vw; text-align: center;
+        }
+        .toast.show { opacity: 1; }
+
+        .empty-state {
+            text-align: center; padding: 32px 18px; color: var(--text-secondary); font-size: 0.88rem;
+            background: var(--bg-input); border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); grid-column: 1 / -1;
+        }
+
+        @media (max-width: 1040px) {
+            .scouting-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 960px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid, .items-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            .kpi-grid, .form-grid, .scouting-grid { grid-template-columns: 1fr; }
+            .header-actions .btn, .toggle-wrap { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="container">
+            <div class="header-top">
+                <div class="brand">
+                    <div class="brand-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="brand-title">
+                            LEGO Vault &amp; EOL Radar
+                            <span class="badge badge-gold">v8</span>
+                            <span class="badge badge-green" id="storageStatusPill">Memoria: Verifica...</span>
+                        </div>
+                        <div class="brand-sub">Executive Collector Cockpit • CHF • Offline-First</div>
+                    </div>
+                </div>
+
+                <div class="header-actions">
+                    <label class="toggle-wrap" title="Aggiorna automaticamente ogni giorno all'apertura">
+                        <input type="checkbox" id="autoUpdateToggle" onchange="toggleAutoUpdate()">
+                        <span>Auto</span>
+                    </label>
+                    <button type="button" class="btn btn-green" id="updatePricesBtn" onclick="runDailyUpdate(true)">Aggiorna Prezzi Ora</button>
+                    <button type="button" class="btn btn-cyan" onclick="openModal('apiModal')">API Web</button>
+                    <button type="button" class="btn" onclick="exportData()">Esporta JSON</button>
+                    <label class="btn" style="cursor:pointer;">
+                        Importa JSON
+                        <input type="file" id="importInput" accept=".json" style="display:none;" onchange="importData(event)">
+                    </label>
+                    <button type="button" class="btn btn-danger" onclick="openModal('resetModal')">Reset Dati</button>
+                </div>
+            </div>
+
+            <nav class="tabs" aria-label="Navigazione principale">
+                <button type="button" class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Panoramica</button>
+                <button type="button" class="tab-btn" data-tab="collection" onclick="switchTab('collection')">Collezione</button>
+                <button type="button" class="tab-btn" data-tab="radar" onclick="switchTab('radar')">Radar EOL &amp; Wishlist</button>
+                <button type="button" class="tab-btn" data-tab="links" onclick="switchTab('links')">Link &amp; Prezzi CH</button>
+                <button type="button" class="tab-btn" data-tab="audit" onclick="switchTab('audit')">Audit Log</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="container">
+
+        <!-- STATUS STRIP -->
+        <section class="status-strip" id="statusStrip" aria-label="Stato persistenza e aggiornamenti">
+            <div class="status-metrics">
+                <span>Ultimo run: <strong id="statusLastRun">Mai</strong></span>
+                <span>Fonte: <strong id="statusSource">Stima Locale</strong></span>
+                <span>Allerte EOL: <strong id="statusAlertsCount">0</strong></span>
+            </div>
+            <div id="statusMessage" class="card-subtitle">Pronto. Per prezzi reali dal web, configura la tua Gemini API Key in "API Web".</div>
+        </section>
+
+        <!-- TAB 1: PANORAMICA -->
+        <section id="panel-overview" class="tab-panel active" style="margin-top:16px;">
+            <div class="kpi-grid">
+                <div class="kpi-card cyan">
+                    <div class="kpi-label">Capitale Investito</div>
+                    <div class="kpi-value" id="kpiInvested">0 CHF</div>
+                    <div class="kpi-meta">Somma prezzi d'acquisto</div>
+                </div>
+                <div class="kpi-card gold">
+                    <div class="kpi-label">Valore Stimato</div>
+                    <div class="kpi-value gold" id="kpiEstimated">0 CHF</div>
+                    <div class="kpi-meta">Valore di mercato MISB</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-label">Profitto Netto</div>
+                    <div class="kpi-value green" id="kpiProfit">+0 CHF</div>
+                    <div class="kpi-meta" id="kpiRoi">ROI: 0.0%</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Numero Set MISB</div>
+                    <div class="kpi-value" id="kpiMisbCount">0</div>
+                    <div class="kpi-meta" id="kpiTotalBreakdown">0 totali in collezione</div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Acquisto vs Valore Stimato (CHF)</div>
+                            <div class="card-subtitle">Confronto diretto per ogni set in collezione</div>
+                        </div>
+                        <div class="chart-legend">
+                            <span><i class="legend-dot" style="background:#3b82f6;"></i>Acquisto</span>
+                            <span><i class="legend-dot" style="background:linear-gradient(90deg,#f59e0b,#10b981);"></i>Valore Stimato</span>
+                        </div>
+                    </div>
+                    <div id="comparisonChart"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">Allocazione Portafoglio</div>
+                            <div class="card-subtitle">Peso percentuale sul valore stimato</div>
+                        </div>
+                    </div>
+                    <div class="allocation-wrap">
+                        <div id="allocationSvgWrap"></div>
+                        <div id="allocationList" class="allocation-list"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: COLLEZIONE -->
+        <section id="panel-collection" class="tab-panel" style="margin-top:16px;">
+            <div class="toolbar">
+                <input type="text" id="collectionSearch" class="search-input" placeholder="Cerca codice, nome o tema..." oninput="renderCollection()">
+                <div class="pills" id="statusPills">
+                    <button type="button" class="pill active" data-filter="Tutti" onclick="setCollectionFilter('Tutti')">Tutti</button>
+                    <button type="button" class="pill" data-filter="MISB" onclick="setCollectionFilter('MISB')">MISB</button>
+                    <button type="button" class="pill" data-filter="Montato" onclick="setCollectionFilter('Montato')">Montato</button>
+                </div>
+                <button type="button" class="btn btn-gold" onclick="openModal('addSetModal')">+ Aggiungi Set</button>
+            </div>
+            <div id="collectionGrid" class="items-grid"></div>
+        </section>
+
+        <!-- TAB 3: RADAR EOL & WISHLIST -->
+        <section id="panel-radar" class="tab-panel" style="margin-top:16px;">
+            <div class="toolbar">
+                <div>
+                    <div class="card-title">Wishlist &amp; Radar EOL</div>
+                    <div class="card-subtitle">Monitoraggio target d'acquisto e scadenze ritiro</div>
+                </div>
+                <button type="button" class="btn btn-gold" onclick="openModal('addWishlistModal')">+ Aggiungi a Wishlist</button>
+            </div>
+            <div id="wishlistGrid" class="items-grid" style="margin-bottom:22px;"></div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">Scouting Opportunità (Giornaliero)</div>
+                        <div class="card-subtitle">Nuovi candidati LEGO Star Wars / UCS non ancora presenti in Vault o Wishlist</div>
+                    </div>
+                    <span class="badge badge-gold" id="scoutingDayBadge">Oggi</span>
+                </div>
+                <div id="scoutingGrid" class="scouting-grid"></div>
+            </div>
+        </section>
+
+        <!-- TAB 4: LINK & PREZZI CH -->
+        <section id="panel-links" class="tab-panel" style="margin-top:16px;">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">Link &amp; Prezzi CH (Monitoraggio Diretto)</div>
+                        <div class="card-subtitle">Collegamenti generati dinamicamente per ogni set (Internazionali &amp; Svizzera)</div>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Codice</th>
+                                <th>Set</th>
+                                <th>Lista</th>
+                                <th>Internazionali</th>
+                                <th>Prezzi Svizzera (CH)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="linksTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: AUDIT LOG -->
+        <section id="panel-audit" class="tab-panel" style="margin-top:16px;">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">Audit Log Prezzi &amp; Aggiornamenti</div>
+                        <div class="card-subtitle">Storico dettagliato delle variazioni giornaliere (Web Google Search o Stima Locale)</div>
+                    </div>
+                    <button type="button" class="btn btn-danger" onclick="clearAuditLog()">Svuota Log</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Codice</th>
+                                <th>Variazione (CHF)</th>
+                                <th>Delta %</th>
+                                <th>Fonte</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: AGGIUNGI SET -->
+    <div id="addSetModal" class="modal-overlay" onclick="handleOverlayClick(event, 'addSetModal')">
+        <div class="modal" role="dialog" aria-modal="true">
+            <h2 class="modal-title">+ Aggiungi Set alla Collezione</h2>
+            <form id="addSetForm" onsubmit="submitNewSet(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="field-label" for="newSetCode">Codice *</label>
+                        <input id="newSetCode" class="form-control" type="text" required placeholder="es. 75331">
+                    </div>
+                    <div class="form-group">
+                        <label class="field-label" for="newSetStatus">Stato *</label>
+                        <select id="newSetStatus" class="form-control">
+                            <option value="MISB">MISB</option>
+                            <option value="Montato">Montato</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="field-label" for="newSetName">Nome Set *</label>
+                    <input id="newSetName" class="form-control" type="text" required placeholder="es. The Razor Crest UCS">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="field-label" for="newSetTheme">Tema</label>
+                        <input id="newSetTheme" class="form-control" type="text" value="Star Wars UCS">
+                    </div>
+                    <div class="form-group">
+                        <label class="field-label" for="newSetEol">EOL</label>
+                        <input id="newSetEol" class="form-control" type="text" placeholder="es. Fine 2027">
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="field-label" for="newSetBuy">Acquisto (CHF) *</label>
+                        <input id="newSetBuy" class="form-control" type="number" step="0.05" min="0" required value="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="field-label" for="newSetEst">Valore Stimato (CHF) *</label>
+                        <input id="newSetEst" class="form-control" type="number" step="0.05" min="0" required value="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="field-label" for="newSetNotes">Note</label>
+                    <input id="newSetNotes" class="form-control" type="text" placeholder="Condizioni scatola, negozio...">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" onclick="closeModal('addSetModal')">Annulla</button>
+                    <button type="submit" class="btn btn-gold">Salva Set</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: AGGIUNGI WISHLIST -->
+    <div id="addWishlistModal" class="modal-overlay" onclick="handleOverlayClick(event, 'addWishlistModal')">
+        <div class="modal" role="dialog" aria-modal="true">
+            <h2 class="modal-title">+ Aggiungi a Wishlist / Radar EOL</h2>
+            <form id="addWishlistForm" onsubmit="submitNewWishlist(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="field-label" for="newWishCode">Codice *</label>
+                        <input id="newWishCode" class="form-control" type="text" required placeholder="es. 75331">
+                    </div>
+                    <div class="form-group">
+                        <label class="field-label" for="newWishPriority">Priorità</label>
+                        <select id="newWishPriority" class="form-control">
+                            <option value="Alta">Alta</option>
+                            <option value="Media">Media</option>
+                            <option value="Bassa">Bassa</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="field-label" for="newWishName">Nome Set *</label>
+                    <input id="newWishName" class="form-control" type="text" required placeholder="es. The Razor Crest UCS">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="field-label" for="newWishTheme">Tema</label>
+                        <input id="newWishTheme" class="form-control" type="text" value="Star Wars UCS">
+                    </div>
+                    <div class="form-group">
+                        <label class="field-label" for="newWishEol">EOL</label>
+                        <input id="newWishEol" class="form-control" type="text" value="Dicembre 2027">
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="field-label" for="newWishRrp">RRP (CHF)</label>
+                        <input id="newWishRrp" class="form-control" type="number" step="0.05" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="field-label" for="newWishTarget">Target (CHF)</label>
+                        <input id="newWishTarget" class="form-control" type="number" step="0.05" min="0" value="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="field-label" for="newWishNotes">Note</label>
+                    <input id="newWishNotes" class="form-control" type="text">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" onclick="closeModal('addWishlistModal')">Annulla</button>
+                    <button type="submit" class="btn btn-gold">Salva in Wishlist</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: IMPOSTAZIONI WEB API -->
+    <div id="apiModal" class="modal-overlay" onclick="handleOverlayClick(event, 'apiModal')">
+        <div class="modal" role="dialog" aria-modal="true">
+            <h2 class="modal-title">Impostazioni Web API (Prezzi Reali)</h2>
+            <p class="card-subtitle" style="margin-bottom:14px;">
+                Inserisci opzionalmente la tua <strong>Gemini API Key</strong> per abilitare il recupero giornaliero dei <strong>prezzi reali dal web tramite Google Search grounding</strong> in CHF.
+                Senza chiave (o se l'iframe/rete blocca il fetch), la dashboard usa automaticamente il fallback <em>Stima Locale</em> senza mai bloccarsi.
+            </p>
+            <div class="form-group">
+                <label class="field-label" for="apiKeyInput">Gemini API Key (salvata solo localmente)</label>
+                <input id="apiKeyInput" class="form-control" type="password" placeholder="AIza...">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-danger" onclick="clearApiKey()">Rimuovi</button>
+                <button type="button" class="btn" onclick="closeModal('apiModal')">Chiudi</button>
+                <button type="button" class="btn btn-cyan" onclick="saveApiKey()">Salva Chiave</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: RESET -->
+    <div id="resetModal" class="modal-overlay" onclick="handleOverlayClick(event, 'resetModal')">
+        <div class="modal" role="dialog" aria-modal="true" style="max-width:400px; text-align:center;">
+            <h2 class="modal-title">Ripristinare i dati v8?</h2>
+            <p class="card-subtitle" style="margin-bottom:18px;">
+                Verranno ripristinati i <strong>5 set MISB</strong> (1'734 CHF investiti, 2'540 CHF stimati) e la Wishlist iniziale (75394, 75409).
+            </p>
+            <div class="modal-actions" style="justify-content:center;">
+                <button type="button" class="btn" onclick="closeModal('resetModal')">Annulla</button>
+                <button type="button" class="btn btn-danger" onclick="confirmReset()">Sì, ripristina</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        /* =========================================================
+           STORAGE KEYS, MIGRATION & PERSISTENCE CHECK
+           ========================================================= */
+        const STORAGE_KEY_V8 = 'lego_vault_radar_v8';
+        const MIGRATION_KEYS = ['lego_vault_radar_v7', 'lego_vault_radar_v6', 'lego_vault_radar_v5', 'lego_vault_radar_v4'];
+        const ALLOC_COLORS = ['#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#ec4899', '#3b82f6', '#fbbf24'];
+
+        const SCOUTING_POOL = [
+            { code: '75331', name: 'The Razor Crest UCS', theme: 'Star Wars UCS', rrp: 599, targetPrice: 495, eol: 'Fine 2026', priority: 'Alta', notes: 'Candidato UCS ad alta tenuta' },
+            { code: '75375', name: 'Millennium Falcon Midi-Scale', theme: 'Star Wars Starship', rrp: 85, targetPrice: 62, eol: 'Luglio 2027', priority: 'Media', notes: 'Formato compatto da esposizione' },
+            { code: '75396', name: 'Desert Skiff & Sarlacc Pit', theme: 'Star Wars', rrp: 85, targetPrice: 65, eol: 'Luglio 2027', priority: 'Media', notes: 'Complemento diretto alla Chiatta 75397' },
+            { code: '75402', name: 'ARC-170 Starfighter', theme: 'Star Wars', rrp: 70, targetPrice: 52, eol: 'Dicembre 2027', priority: 'Bassa', notes: 'Monitorare sconti aggressivi' },
+            { code: '75419', name: 'Death Star UCS (Candidato)', theme: 'Star Wars UCS', rrp: 999, targetPrice: 880, eol: 'Fine 2028', priority: 'Media', notes: 'Osservazione lungo periodo' }
+        ];
+
+        const DEFAULT_DATA = {
+            autoUpdateEnabled: true,
+            apiKey: '',
+            lastAutoRunDate: '',
+            lastAutoRunAt: '',
+            lastSourceLabel: 'Stima Locale',
+            dismissedCodes: [],
+            scoutingFeed: [],
+            auditLog: [
+                {
+                    date: 'Inizio v8',
+                    code: 'PORTFOLIO',
+                    oldVal: 1734,
+                    newVal: 2540,
+                    deltaPct: '+46.5%',
+                    source: 'Precaricamento v8 (5 MISB)'
+                }
+            ],
+            collection: [
+                { code: '21311', name: 'Voltron', theme: 'Ideas', status: 'MISB', buyPrice: 310, estValue: 780, eol: 'Ritirato (2019)', notes: 'Sigillato in cartone originale' },
+                { code: '75397', name: 'Chiatta a vela di Jabba UCS', theme: 'Star Wars UCS', status: 'MISB', buyPrice: 478, estValue: 550, eol: 'Fine 2026 / 2027', notes: 'Hold lungo termine' },
+                { code: '75382', name: 'Intercettatore TIE UCS', theme: 'Star Wars UCS', status: 'MISB', buyPrice: 197, estValue: 260, eol: 'Fine 2026', notes: "Ottimo prezzo d'entrata" },
+                { code: '75367', name: 'Venator-Class Republic Attack Cruiser UCS', theme: 'Star Wars UCS', status: 'MISB', buyPrice: 500, estValue: 690, eol: 'Fine 2026 / 2027', notes: 'Pezzo forte della collezione' },
+                { code: '75355', name: 'X-Wing Starfighter UCS', theme: 'Star Wars UCS', status: 'MISB', buyPrice: 249, estValue: 260, eol: 'Ritirato (inizio 2026)', notes: 'Preso su Galaxus a 249.- CHF (ultimo treno EOL)' }
+            ],
+            wishlist: [
+                { code: '75394', name: 'Imperial Star Destroyer (Cal Kestis)', theme: 'Star Wars', rrp: 179, targetPrice: 150, eol: 'Luglio 2027', priority: 'Alta', notes: 'Target raggiunto su Galaxus a 150.- CHF' },
+                { code: '75409', name: "Jango Fett's Firespray UCS", theme: 'Star Wars UCS', rrp: 319, targetPrice: 270, eol: 'Dicembre 2027', priority: 'Alta', notes: 'Target UCS principale' }
+            ]
+        };
+
+        let storageAvailable = false;
+        let memoryFallback = cloneObj(DEFAULT_DATA);
+        let activeFilter = 'Tutti';
+        let toastTimer = null;
+
+        function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
+
+        function checkLocalStorageAvailable() {
+            try {
+                if (typeof window === 'undefined' || !window.localStorage) return false;
+                const testKey = '__lego_vault_test__';
+                window.localStorage.setItem(testKey, '1');
+                window.localStorage.removeItem(testKey);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        storageAvailable = checkLocalStorageAvailable();
+
+        function safeGet(key) {
+            if (!storageAvailable) return null;
+            try { return window.localStorage.getItem(key); }
+            catch (e) { storageAvailable = false; return null; }
+        }
+
+        function safeSet(key, val) {
+            if (!storageAvailable) return false;
+            try { window.localStorage.setItem(key, val); return true; }
+            catch (e) { storageAvailable = false; return false; }
+        }
+
+        function todayKey() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function normalizeCollectionItem(raw) {
+            return {
+                code: String(raw.code || '').trim(),
+                name: String(raw.name || '').trim(),
+                theme: String(raw.theme || 'Star Wars').trim(),
+                status: raw.status === 'Montato' ? 'Montato' : 'MISB',
+                buyPrice: Number(raw.buyPrice !== undefined ? raw.buyPrice : raw.purchasePrice) || 0,
+                estValue: Number(raw.estValue !== undefined ? raw.estValue : raw.estimatedValue) || 0,
+                eol: String(raw.eol || 'N/D').trim(),
+                notes: String(raw.notes || '').trim()
+            };
+        }
+
+        function normalizeWishlistItem(raw) {
+            const target = typeof raw.targetPrice === 'number'
+                ? raw.targetPrice
+                : parseFloat(String(raw.targetPrice || raw.target || '0').replace(/[^\d.]/g, '')) || 0;
+            return {
+                code: String(raw.code || '').trim(),
+                name: String(raw.name || '').trim(),
+                theme: String(raw.theme || 'Star Wars').trim(),
+                rrp: Number(raw.rrp) || 0,
+                targetPrice: target,
+                eol: String(raw.eol || raw.eolLabel || 'Fine 2027').trim(),
+                priority: String(raw.priority || 'Alta').trim(),
+                notes: String(raw.notes || '').trim()
+            };
+        }
+
+        function loadState() {
+            const rawV8 = safeGet(STORAGE_KEY_V8);
+            if (rawV8) {
+                try {
+                    const p = JSON.parse(rawV8);
+                    if (Array.isArray(p.collection) && Array.isArray(p.wishlist)) {
+                        return {
+                            ...cloneObj(DEFAULT_DATA),
+                            ...p,
+                            collection: p.collection.map(normalizeCollectionItem),
+                            wishlist: p.wishlist.map(normalizeWishlistItem),
+                            auditLog: Array.isArray(p.auditLog) ? p.auditLog : cloneObj(DEFAULT_DATA.auditLog),
+                            dismissedCodes: Array.isArray(p.dismissedCodes) ? p.dismissedCodes : [],
+                            scoutingFeed: Array.isArray(p.scoutingFeed) ? p.scoutingFeed : []
+                        };
+                    }
+                } catch (e) { /* fall through */ }
+            }
+
+            // Safe migration from v7 -> v6 -> v5 -> v4
+            for (const key of MIGRATION_KEYS) {
+                const raw = safeGet(key);
+                if (!raw) continue;
+                try {
+                    const p = JSON.parse(raw);
+                    const col = Array.isArray(p.collection) ? p.collection.map(normalizeCollectionItem) : null;
+                    const wish = Array.isArray(p.wishlist) ? p.wishlist : (Array.isArray(p.radar) ? p.radar : null);
+                    if (col && col.length > 0) {
+                        // Ensure 75355 is included if migrating from older version
+                        if (!col.some(x => x.code === '75355')) {
+                            col.push(cloneObj(DEFAULT_DATA.collection[4]));
+                        }
+                        const migrated = {
+                            ...cloneObj(DEFAULT_DATA),
+                            collection: col,
+                            wishlist: (wish || DEFAULT_DATA.wishlist).map(normalizeWishlistItem),
+                            auditLog: [
+                                {
+                                    date: todayKey(),
+                                    code: 'MIGRAZIONE',
+                                    oldVal: 0,
+                                    newVal: col.length,
+                                    deltaPct: 'OK',
+                                    source: `Migrato da ${key} -> v8`
+                                }
+                            ]
+                        };
+                        safeSet(STORAGE_KEY_V8, JSON.stringify(migrated));
+                        return migrated;
+                    }
+                } catch (e) { /* continue */ }
+            }
+
+            const init = cloneObj(DEFAULT_DATA);
+            safeSet(STORAGE_KEY_V8, JSON.stringify(init));
+            return init;
+        }
+
+        let state = loadState();
+
+        function persistState() {
+            memoryFallback = cloneObj(state);
+            const ok = safeSet(STORAGE_KEY_V8, JSON.stringify(state));
+            updateStoragePill(ok);
+        }
+
+        function updateStoragePill(ok) {
+            const pill = document.getElementById('storageStatusPill');
+            if (!pill) return;
+            if (ok) {
+                pill.textContent = 'Salvataggio: ATTIVO';
+                pill.className = 'badge badge-green';
+                pill.title = 'localStorage funzionante: le modifiche restano salvate su questo browser.';
+            } else {
+                pill.textContent = 'FALLBACK / IN-MEMORY';
+                pill.className = 'badge badge-red';
+                pill.title = 'Il browser/iframe blocca localStorage. Usa Esporta JSON o carica il file su HTTPS per salvare i dati.';
+            }
+        }
+
+        /* =========================================================
+           AUTO-UPDATE & REAL WEB PRICING ENGINE (Google Search)
+           ========================================================= */
+        function seededDrift(code, dateStr) {
+            const str = `${code}|${dateStr}`;
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            const norm = ((h >>> 0) % 1000) / 1000;
+            return ((norm - 0.45) * 0.008) + 0.0002;
+        }
+
+        function buildScoutingFeed(dateStr) {
+            const owned = new Set(state.collection.map(x => x.code));
+            const wished = new Set(state.wishlist.map(x => x.code));
+            const dismissed = new Set(state.dismissedCodes || []);
+            const available = SCOUTING_POOL.filter(c => !owned.has(c.code) && !wished.has(c.code) && !dismissed.has(c.code));
+            const daySeed = dateStr.split('-').reduce((a, b) => a + Number(b), 0);
+            state.scoutingFeed = available.map((item, i) => ({
+                ...item,
+                score: ((daySeed * 19 + i * 29 + Number(item.code)) % 30) + 70
+            })).sort((a, b) => b.score - a.score).slice(0, 3);
+        }
+
+        async function fetchWebPricesWithGemini() {
+            const key = (state.apiKey || '').trim();
+            if (!key) return null;
+
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+            const codes = state.collection.map(s => `${s.code} (${s.name})`).join(', ');
+            const prompt = `Cerca i prezzi attuali medi di mercato secondario (sigillati MISB / nuovi) in CHF in Svizzera/Europa per questi set LEGO: ${codes}.
+Restituisci SOLO un oggetto JSON valido (senza markdown né backtick) con questa struttura esatta:
+{"prices":[{"code":"21311","estValue":780}]}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                tools: [{ google_search: {} }]
+            };
+
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const match = text.match(/\{[\s\S]*\}/);
+            if (!match) return null;
+            const parsed = JSON.parse(match[0]);
+            return Array.isArray(parsed.prices) ? parsed.prices : null;
+        }
+
+        async function runDailyUpdate(isManual = false) {
+            const btn = document.getElementById('updatePricesBtn');
+            const strip = document.getElementById('statusStrip');
+            const msgEl = document.getElementById('statusMessage');
+
+            if (btn) { btn.disabled = true; btn.textContent = 'Aggiornamento...'; }
+
+            const dateStr = todayKey();
+            const nowStr = new Date().toLocaleString('it-CH', { dateStyle: 'short', timeStyle: 'short' });
+            let sourceUsed = 'Stima Locale';
+            let updatedAny = 0;
+
+            try {
+                if ((state.apiKey || '').trim()) {
+                    const webPrices = await fetchWebPricesWithGemini();
+                    if (webPrices && webPrices.length > 0) {
+                        sourceUsed = 'Web (Google Search)';
+                        webPrices.forEach(p => {
+                            const target = state.collection.find(x => x.code === String(p.code).trim());
+                            const newVal = Math.round(Number(p.estValue));
+                            if (target && newVal > 0 && newVal !== target.estValue) {
+                                const oldVal = target.estValue;
+                                const pct = oldVal > 0 ? (((newVal - oldVal) / oldVal) * 100).toFixed(1) : '0.0';
+                                target.estValue = newVal;
+                                state.auditLog.unshift({
+                                    date: nowStr,
+                                    code: target.code,
+                                    oldVal,
+                                    newVal,
+                                    deltaPct: `${Number(pct) >= 0 ? '+' : ''}${pct}%`,
+                                    source: sourceUsed
+                                });
+                                updatedAny++;
+                            }
+                        });
+                    }
+                }
+            } catch (err) {
+                console.warn('Web API fallback:', err);
+                sourceUsed = 'Stima Locale (fallback)';
+            }
+
+            if (sourceUsed.startsWith('Stima Locale')) {
+                state.collection.forEach(item => {
+                    const oldVal = Number(item.estValue) || 0;
+                    const drift = seededDrift(item.code, dateStr);
+                    const newVal = Math.max(item.buyPrice, Math.round(oldVal * (1 + drift)));
+                    if (newVal !== oldVal) {
+                        const pct = oldVal > 0 ? (((newVal - oldVal) / oldVal) * 100).toFixed(1) : '0.0';
+                        item.estValue = newVal;
+                        state.auditLog.unshift({
+                            date: nowStr,
+                            code: item.code,
+                            oldVal,
+                            newVal,
+                            deltaPct: `${Number(pct) >= 0 ? '+' : ''}${pct}%`,
+                            source: sourceUsed
+                        });
+                        updatedAny++;
+                    }
+                });
+            }
+
+            if (state.auditLog.length > 30) state.auditLog = state.auditLog.slice(0, 30);
+
+            buildScoutingFeed(dateStr);
+            state.lastAutoRunDate = dateStr;
+            state.lastAutoRunAt = nowStr;
+            state.lastSourceLabel = sourceUsed;
+
+            persistState();
+            renderAll();
+
+            if (sourceUsed.startsWith('Web')) {
+                strip.classList.remove('warning');
+                msgEl.textContent = `Prezzi aggiornati dal Web (Google Search). Variazioni registrate: ${updatedAny}.`;
+            } else {
+                strip.classList.add('warning');
+                msgEl.textContent = state.apiKey
+                    ? 'Fetch web non disponibile (offline/sandbox/CORS): applicata Stima Locale.'
+                    : 'Nessuna API Key impostata: applicata Stima Locale. Tocca "API Web" per abilitare Google Search.';
+            }
+
+            if (btn) { btn.disabled = false; btn.textContent = 'Aggiorna Prezzi Ora'; }
+            if (isManual) showToast(`${sourceUsed}: ${updatedAny} variazioni.`);
+        }
+
+        function toggleAutoUpdate() {
+            state.autoUpdateEnabled = !!document.getElementById('autoUpdateToggle').checked;
+            persistState();
+            showToast(state.autoUpdateEnabled ? 'Auto-aggiornamento attivo.' : 'Auto-aggiornamento in pausa.');
+        }
+
+        /* =========================================================
+           FORMATTING & UI HELPERS
+           ========================================================= */
+        function formatCHF(num) {
+            const val = Number(num) || 0;
+            const rounded = Math.round(val * 100) / 100;
+            const parts = rounded.toFixed(rounded % 1 === 0 ? 0 : 2).split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+            return parts.join('.') + ' CHF';
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function buildLinks(code) {
+            const c = encodeURIComponent(code);
+            return {
+                brickeconomy: `https://www.brickeconomy.com/search?query=${c}`,
+                bricklink: `https://www.bricklink.com/v2/catalog/catalogitem.page?S=${c}-1`,
+                brickset: `https://brickset.com/sets/${c}-1`,
+                toppreise: `https://www.toppreise.ch/it/ricerca?q=lego+${c}`,
+                galaxus: `https://www.galaxus.ch/it/search?q=lego+${c}`,
+                ricardo: `https://www.ricardo.ch/it/s/lego+${c}`
+            };
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+        }
+
+        function openModal(id) {
+            if (id === 'apiModal') {
+                document.getElementById('apiKeyInput').value = state.apiKey || '';
+            }
+            const el = document.getElementById(id);
+            if (el) el.classList.add('open');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('open');
+        }
+
+        function handleOverlayClick(e, id) {
+            if (e.target && e.target.id === id) closeModal(id);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+            }
+        });
+
+        /* =========================================================
+           RENDERING
+           ========================================================= */
+        function renderStatus() {
+            document.getElementById('autoUpdateToggle').checked = !!state.autoUpdateEnabled;
+            document.getElementById('statusLastRun').textContent = state.lastAutoRunAt || 'Mai';
+            document.getElementById('statusSource').textContent = state.lastSourceLabel || 'Stima Locale';
+            document.getElementById('statusAlertsCount').textContent = state.wishlist.filter(w => w.priority === 'Alta').length;
+            updateStoragePill(storageAvailable);
+        }
+
+        function renderOverview() {
+            const col = state.collection;
+            const totalBuy = col.reduce((s, x) => s + (Number(x.buyPrice) || 0), 0);
+            const totalEst = col.reduce((s, x) => s + (Number(x.estValue) || 0), 0);
+            const profit = totalEst - totalBuy;
+            const roi = totalBuy > 0 ? (profit / totalBuy) * 100 : 0;
+            const misbCount = col.filter(x => x.status === 'MISB').length;
+
+            document.getElementById('kpiInvested').textContent = formatCHF(totalBuy);
+            document.getElementById('kpiEstimated').textContent = formatCHF(totalEst);
+
+            const profitEl = document.getElementById('kpiProfit');
+            profitEl.textContent = (profit >= 0 ? '+' : '') + formatCHF(profit);
+            profitEl.className = 'kpi-value ' + (profit >= 0 ? 'green' : 'red');
+
+            document.getElementById('kpiRoi').textContent = `ROI: ${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
+            document.getElementById('kpiMisbCount').textContent = misbCount;
+            document.getElementById('kpiTotalBreakdown').textContent = `${col.length} set totali in collezione`;
+
+            // Horizontal Bar Chart
+            const chartEl = document.getElementById('comparisonChart');
+            if (!col.length) {
+                chartEl.innerHTML = '<div class="empty-state">Nessun set in collezione.</div>';
+            } else {
+                const maxVal = Math.max(100, ...col.map(x => Math.max(x.buyPrice, x.estValue)));
+                chartEl.innerHTML = col.map(item => {
+                    const buyPct = Math.min(100, Math.round((item.buyPrice / maxVal) * 100));
+                    const estPct = Math.min(100, Math.round((item.estValue / maxVal) * 100));
+                    return `
+                    <div class="bar-row">
+                        <div class="bar-row-head">
+                            <span><span class="bar-set-code">${escapeHtml(item.code)}</span><strong>${escapeHtml(item.name)}</strong></span>
+                            <span class="bar-set-nums">${formatCHF(item.buyPrice)} → <strong style="color:#f59e0b;">${formatCHF(item.estValue)}</strong></span>
+                        </div>
+                        <div class="bar-track-group">
+                            <div class="bar-track"><div class="bar-fill buy" style="width:${buyPct}%;"></div></div>
+                            <div class="bar-track"><div class="bar-fill est" style="width:${estPct}%;"></div></div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            // Pure SVG Donut Allocation
+            const svgWrap = document.getElementById('allocationSvgWrap');
+            const listEl = document.getElementById('allocationList');
+            if (!col.length || totalEst <= 0) {
+                svgWrap.innerHTML = '';
+                listEl.innerHTML = '<div class="card-subtitle" style="text-align:center;">Nessun valore stimato.</div>';
+            } else {
+                const r = 56;
+                const circ = 2 * Math.PI * r;
+                let offset = 0;
+                const slices = col.map((item, i) => {
+                    const pct = item.estValue / totalEst;
+                    const dash = pct * circ;
+                    const color = ALLOC_COLORS[i % ALLOC_COLORS.length];
+                    const circle = `<circle cx="70" cy="70" r="${r}" fill="transparent" stroke="${color}" stroke-width="18" stroke-dasharray="${dash} ${circ}" stroke-dashoffset="-${offset}" transform="rotate(-90 70 70)"/>`;
+                    offset += dash;
+                    return { item, pct: pct * 100, color, circle };
+                });
+
+                svgWrap.innerHTML = `
+                    <svg width="140" height="140" viewBox="0 0 140 140" aria-label="Allocazione portafoglio">
+                        <circle cx="70" cy="70" r="${r}" fill="transparent" stroke="#1f2937" stroke-width="18"/>
+                        ${slices.map(s => s.circle).join('')}
+                        <text x="70" y="66" text-anchor="middle" fill="#9ca3af" font-size="10" font-weight="600">TOTALE</text>
+                        <text x="70" y="83" text-anchor="middle" fill="#f9fafb" font-size="13" font-weight="800">${Math.round(totalEst).toLocaleString('de-CH')}</text>
+                    </svg>
+                `;
+
+                listEl.innerHTML = slices.map(s => `
+                    <div>
+                        <div class="alloc-item-top">
+                            <span><strong style="color:${s.color};">${escapeHtml(s.item.code)}</strong> ${escapeHtml(s.item.name)}</span>
+                            <strong>${s.pct.toFixed(1)}%</strong>
+                        </div>
+                        <div class="alloc-bar-bg"><div class="alloc-bar-fill" style="width:${s.pct.toFixed(1)}%; background:${s.color};"></div></div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function setCollectionFilter(filter) {
+            activeFilter = filter;
+            document.querySelectorAll('#statusPills .pill').forEach(p => p.classList.toggle('active', p.dataset.filter === filter));
+            renderCollection();
+        }
+
+        function renderCollection() {
+            const q = (document.getElementById('collectionSearch').value || '').toLowerCase().trim();
+            const grid = document.getElementById('collectionGrid');
+            const rows = state.collection
+                .map((item, idx) => ({ item, idx }))
+                .filter(({ item }) => {
+                    const okFilter = activeFilter === 'Tutti' || item.status === activeFilter;
+                    const okSearch = !q || item.code.toLowerCase().includes(q) || item.name.toLowerCase().includes(q) || item.theme.toLowerCase().includes(q);
+                    return okFilter && okSearch;
+                });
+
+            if (!rows.length) {
+                grid.innerHTML = '<div class="empty-state">Nessun set trovato.</div>';
+                return;
+            }
+
+            grid.innerHTML = rows.map(({ item, idx }) => {
+                const delta = item.estValue - item.buyPrice;
+                const roi = item.buyPrice > 0 ? (delta / item.buyPrice) * 100 : 0;
+                const links = buildLinks(item.code);
+                return `
+                <article class="item-card">
+                    <div>
+                        <div class="badges">
+                            <span class="badge-code">${escapeHtml(item.code)}</span>
+                            <span class="badge ${item.status === 'MISB' ? 'badge-gold' : 'badge-cyan'}">${escapeHtml(item.status)}</span>
+                            <span class="badge ${delta >= 0 ? 'badge-green' : 'badge-red'}" id="roi-${idx}">${delta >= 0 ? '+' : ''}${roi.toFixed(1)}%</span>
+                        </div>
+                        <h3 class="item-name">${escapeHtml(item.name)}</h3>
+                        <div class="item-meta">${escapeHtml(item.theme)} • EOL: <strong>${escapeHtml(item.eol)}</strong></div>
+                    </div>
+
+                    <div class="metrics-box">
+                        <div>
+                            <label class="field-label" for="buy-${idx}">Acquisto (CHF)</label>
+                            <input id="buy-${idx}" class="inline-num" type="number" step="0.05" min="0" value="${item.buyPrice}" oninput="updatePrice(${idx}, 'buyPrice', this.value)">
+                        </div>
+                        <div>
+                            <label class="field-label" for="est-${idx}">Valore Stimato (CHF)</label>
+                            <input id="est-${idx}" class="inline-num" type="number" step="0.05" min="0" value="${item.estValue}" oninput="updatePrice(${idx}, 'estValue', this.value)">
+                        </div>
+                    </div>
+
+                    <div class="item-meta">${escapeHtml(item.notes || '')}</div>
+
+                    <div class="item-footer">
+                        <div class="link-group">
+                            <a class="ext-link" href="${links.brickeconomy}" target="_blank" rel="noopener noreferrer">BrickEconomy</a>
+                            <a class="ext-link ch" href="${links.toppreise}" target="_blank" rel="noopener noreferrer">Toppreise</a>
+                        </div>
+                        <button type="button" class="btn btn-danger" onclick="deleteCollection(${idx})">Elimina</button>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function updatePrice(idx, field, val) {
+            if (!state.collection[idx]) return;
+            state.collection[idx][field] = Math.max(0, Number(val) || 0);
+            const item = state.collection[idx];
+            const delta = item.estValue - item.buyPrice;
+            const roi = item.buyPrice > 0 ? (delta / item.buyPrice) * 100 : 0;
+            const badge = document.getElementById('roi-' + idx);
+            if (badge) {
+                badge.textContent = `${delta >= 0 ? '+' : ''}${roi.toFixed(1)}%`;
+                badge.className = 'badge ' + (delta >= 0 ? 'badge-green' : 'badge-red');
+            }
+            persistState();
+            renderOverview();
+        }
+
+        function deleteCollection(idx) {
+            const removed = state.collection.splice(idx, 1)[0];
+            persistState();
+            renderAll();
+            showToast(`Rimosso #${removed.code}`);
+        }
+
+        function renderWishlist() {
+            const grid = document.getElementById('wishlistGrid');
+            if (!state.wishlist.length) {
+                grid.innerHTML = '<div class="empty-state">Wishlist vuota.</div>';
+            } else {
+                grid.innerHTML = state.wishlist.map((w, idx) => `
+                    <article class="item-card">
+                        <div>
+                            <div class="badges">
+                                <span class="badge-code">${escapeHtml(w.code)}</span>
+                                <span class="badge ${w.priority === 'Alta' ? 'badge-red' : 'badge-gold'}">Priorità ${escapeHtml(w.priority)}</span>
+                            </div>
+                            <h3 class="item-name">${escapeHtml(w.name)}</h3>
+                            <div class="item-meta">${escapeHtml(w.theme)} • EOL: <strong>${escapeHtml(w.eol)}</strong></div>
+                        </div>
+
+                        <div class="metrics-box">
+                            <div><div class="field-label">RRP</div><strong>${formatCHF(w.rrp)}</strong></div>
+                            <div><div class="field-label">Target</div><strong style="color:#10b981;">${formatCHF(w.targetPrice)}</strong></div>
+                        </div>
+
+                        <div class="item-footer">
+                            <span class="item-notes">${escapeHtml(w.notes || '')}</span>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-green" onclick="moveToCollection(${idx})">Sposta in Collezione</button>
+                                <button type="button" class="btn btn-danger" onclick="deleteWishlist(${idx})">Elimina</button>
+                            </div>
+                        </div>
+                    </article>
+                `).join('');
+            }
+
+            // Scouting feed
+            document.getElementById('scoutingDayBadge').textContent = state.lastAutoRunDate || todayKey();
+            const sGrid = document.getElementById('scoutingGrid');
+            const feed = state.scoutingFeed || [];
+            if (!feed.length) {
+                sGrid.innerHTML = '<div class="empty-state">Nessun nuovo candidato disponibile.</div>';
+            } else {
+                sGrid.innerHTML = feed.map(c => `
+                    <article class="item-card">
+                        <div>
+                            <div class="badges">
+                                <span class="badge-code">${escapeHtml(c.code)}</span>
+                                <span class="badge badge-gold">Score ${c.score || 80}</span>
+                                <span class="badge badge-cyan">${escapeHtml(c.eol)}</span>
+                            </div>
+                            <h4 class="item-name">${escapeHtml(c.name)}</h4>
+                            <div class="item-meta">RRP: ${formatCHF(c.rrp)} • Target: <strong>${formatCHF(c.targetPrice)}</strong></div>
+                            <p class="item-notes" style="margin-top:6px;">${escapeHtml(c.notes || '')}</p>
+                        </div>
+                        <div class="item-footer">
+                            <button type="button" class="btn btn-green" onclick="addScoutToWishlist('${escapeHtml(c.code)}')">+ Aggiungi</button>
+                            <button type="button" class="btn" onclick="dismissScout('${escapeHtml(c.code)}')">Ignora</button>
+                        </div>
+                    </article>
+                `).join('');
+            }
+        }
+
+        function moveToCollection(idx) {
+            const w = state.wishlist.splice(idx, 1)[0];
+            if (!w) return;
+            state.collection.push({
+                code: w.code,
+                name: w.name,
+                theme: w.theme,
+                status: 'MISB',
+                buyPrice: Number(w.targetPrice) || 0,
+                estValue: Number(w.rrp) || Number(w.targetPrice) || 0,
+                eol: w.eol,
+                notes: w.notes || 'Spostato dalla Wishlist'
+            });
+            persistState();
+            renderAll();
+            showToast(`#${w.code} spostato in Collezione!`);
+        }
+
+        function deleteWishlist(idx) {
+            const removed = state.wishlist.splice(idx, 1)[0];
+            persistState();
+            renderAll();
+            showToast(`Rimosso #${removed.code}`);
+        }
+
+        function addScoutToWishlist(code) {
+            const cand = SCOUTING_POOL.find(x => x.code === code);
+            if (!cand) return;
+            if (!state.wishlist.some(x => x.code === code)) {
+                state.wishlist.push(cloneObj(cand));
+            }
+            buildScoutingFeed(todayKey());
+            persistState();
+            renderAll();
+            showToast(`#${code} aggiunto alla Wishlist!`);
+        }
+
+        function dismissScout(code) {
+            if (!state.dismissedCodes.includes(code)) state.dismissedCodes.push(code);
+            buildScoutingFeed(todayKey());
+            persistState();
+            renderAll();
+            showToast(`#${code} ignorato.`);
+        }
+
+        function renderLinksTable() {
+            const tbody = document.getElementById('linksTableBody');
+            const rows = [
+                ...state.collection.map(x => ({ code: x.code, name: x.name, type: 'Collezione', cls: 'badge-gold' })),
+                ...state.wishlist.map(x => ({ code: x.code, name: x.name, type: 'Wishlist', cls: 'badge-cyan' })),
+                ...(state.scoutingFeed || []).map(x => ({ code: x.code, name: x.name, type: 'Scouting', cls: 'badge-green' }))
+            ];
+            tbody.innerHTML = rows.map(r => {
+                const l = buildLinks(r.code);
+                return `
+                <tr>
+                    <td><span class="badge-code">${escapeHtml(r.code)}</span></td>
+                    <td style="font-weight:600; min-width:180px;">${escapeHtml(r.name)}</td>
+                    <td><span class="badge ${r.cls}">${r.type}</span></td>
+                    <td>
+                        <div class="link-group">
+                            <a class="ext-link" href="${l.brickeconomy}" target="_blank" rel="noopener noreferrer">BrickEconomy</a>
+                            <a class="ext-link" href="${l.bricklink}" target="_blank" rel="noopener noreferrer">BrickLink</a>
+                            <a class="ext-link" href="${l.brickset}" target="_blank" rel="noopener noreferrer">Brickset</a>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="link-group">
+                            <a class="ext-link ch" href="${l.toppreise}" target="_blank" rel="noopener noreferrer">Toppreise.ch</a>
+                            <a class="ext-link ch" href="${l.galaxus}" target="_blank" rel="noopener noreferrer">Galaxus.ch</a>
+                            <a class="ext-link ch" href="${l.ricardo}" target="_blank" rel="noopener noreferrer">Ricardo.ch</a>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function renderAuditLog() {
+            const tbody = document.getElementById('auditTableBody');
+            const logs = state.auditLog || [];
+            if (!logs.length) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#9ca3af;">Nessuna voce nel log.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = logs.map(l => `
+                <tr>
+                    <td style="font-family:ui-monospace, monospace; font-size:0.78rem; white-space:nowrap;">${escapeHtml(l.date)}</td>
+                    <td><span class="badge-code">${escapeHtml(l.code)}</span></td>
+                    <td>${formatCHF(l.oldVal)} → <strong>${formatCHF(l.newVal)}</strong></td>
+                    <td><span class="badge ${String(l.deltaPct).startsWith('-') ? 'badge-red' : 'badge-green'}">${escapeHtml(l.deltaPct)}</span></td>
+                    <td style="color:#9ca3af;">${escapeHtml(l.source)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearAuditLog() {
+            state.auditLog = [];
+            persistState();
+            renderAuditLog();
+            showToast('Audit Log svuotato.');
+        }
+
+        /* =========================================================
+           FORMS, API SETTINGS, BACKUP & RESET
+           ========================================================= */
+        function submitNewSet(e) {
+            e.preventDefault();
+            const buy = Math.max(0, Number(document.getElementById('newSetBuy').value) || 0);
+            const est = Math.max(0, Number(document.getElementById('newSetEst').value) || 0);
+            const code = document.getElementById('newSetCode').value.trim();
+            state.collection.push({
+                code,
+                name: document.getElementById('newSetName').value.trim(),
+                theme: document.getElementById('newSetTheme').value.trim() || 'Star Wars',
+                status: document.getElementById('newSetStatus').value,
+                eol: document.getElementById('newSetEol').value.trim() || 'N/D',
+                buyPrice: buy,
+                estValue: est,
+                notes: document.getElementById('newSetNotes').value.trim()
+            });
+            state.auditLog.unshift({
+                date: new Date().toLocaleString('it-CH', { dateStyle: 'short', timeStyle: 'short' }),
+                code,
+                oldVal: 0,
+                newVal: est,
+                deltaPct: 'NUOVO',
+                source: 'Inserimento manuale'
+            });
+            persistState();
+            renderAll();
+            document.getElementById('addSetForm').reset();
+            closeModal('addSetModal');
+            showToast(`#${code} aggiunto alla Collezione!`);
+        }
+
+        function submitNewWishlist(e) {
+            e.preventDefault();
+            state.wishlist.push({
+                code: document.getElementById('newWishCode').value.trim(),
+                name: document.getElementById('newWishName').value.trim(),
+                theme: document.getElementById('newWishTheme').value.trim() || 'Star Wars',
+                priority: document.getElementById('newWishPriority').value,
+                eol: document.getElementById('newWishEol').value.trim() || 'Dicembre 2027',
+                rrp: Math.max(0, Number(document.getElementById('newWishRrp').value) || 0),
+                targetPrice: Math.max(0, Number(document.getElementById('newWishTarget').value) || 0),
+                notes: document.getElementById('newWishNotes').value.trim()
+            });
+            persistState();
+            renderAll();
+            document.getElementById('addWishlistForm').reset();
+            closeModal('addWishlistModal');
+            showToast('Set aggiunto alla Wishlist!');
+        }
+
+        function saveApiKey() {
+            state.apiKey = document.getElementById('apiKeyInput').value.trim();
+            persistState();
+            renderStatus();
+            closeModal('apiModal');
+            showToast(state.apiKey ? 'Chiave API salvata! Premi Aggiorna Prezzi Ora.' : 'Modalità Stima Locale attiva.');
+        }
+
+        function clearApiKey() {
+            state.apiKey = '';
+            document.getElementById('apiKeyInput').value = '';
+            persistState();
+            renderStatus();
+            showToast('Chiave API rimossa.');
+        }
+
+        function exportData() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lego-vault-v8-${todayKey()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON esportato!');
+        }
+
+        function importData(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const p = JSON.parse(ev.target.result);
+                    if (!Array.isArray(p.collection)) { showToast('JSON non valido.'); return; }
+                    const wish = Array.isArray(p.wishlist) ? p.wishlist : (Array.isArray(p.radar) ? p.radar : []);
+                    state = {
+                        ...cloneObj(DEFAULT_DATA),
+                        ...p,
+                        collection: p.collection.map(normalizeCollectionItem),
+                        wishlist: wish.map(normalizeWishlistItem)
+                    };
+                    persistState();
+                    renderAll();
+                    showToast('Backup JSON importato!');
+                } catch (err) {
+                    showToast('Errore lettura JSON.');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function confirmReset() {
+            state = cloneObj(DEFAULT_DATA);
+            buildScoutingFeed(todayKey());
+            persistState();
+            renderAll();
+            closeModal('resetModal');
+            showToast('Dati v8 ripristinati!');
+        }
+
+        function renderAll() {
+            renderStatus();
+            renderOverview();
+            renderCollection();
+            renderWishlist();
+            renderLinksTable();
+            renderAuditLog();
+        }
+
+        // Immediate synchronous render
+        if (!state.scoutingFeed || !state.scoutingFeed.length) {
+            buildScoutingFeed(todayKey());
+        }
+        renderAll();
+
+        // Auto-run daily update on open if needed
+        if (state.autoUpdateEnabled && state.lastAutoRunDate !== todayKey()) {
+            runDailyUpdate(false);
+        }
+    </script>
+</body>
+</html>
